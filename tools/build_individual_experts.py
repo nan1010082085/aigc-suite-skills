@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """把 Team 型专家团「漫剧制片厂」拆成三个可独立上架的 Agent 型专家。
 
-拆分（11 角色 / 18 skills 全量覆盖、互不重叠）：
+拆分（20 个 Skill 全量覆盖、互不重叠）：
   drama-episode-writer     剧本       novel-to-drama, idea-to-drama
-  drama-asset-designer     素材       character/scene/prop-studio + 9 个 style-*
-  drama-virtual-director   虚拟导演   storyboard-director, shot-qa, video-producer, clip-review
+  drama-asset-designer     素材       character/scene/prop-studio + 10 个 style-*
+  drama-virtual-director   虚拟导演   storyboard-director, shot-qa, video-producer, clip-review, episode-editor
 
 每个包都是自包含的：只带本域 skills（声明在 plugin.json），但带全量 shared/ 与 tools/，
 并按引用闭包补齐跨 skill 的 references 文件（只补被引用的 .md，不补 SKILL.md，
@@ -55,9 +55,9 @@ EM = Path("/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/"
 OUT = ROOT / "dist/expert-packages"
 
 AUTHOR = "酉钱"
-VERSION = "1.0.6"
+VERSION = "1.0.7"
 SKIP_NAMES = {
-    ".DS_Store", "Thumbs.db", "__pycache__",
+    ".DS_Store", "Thumbs.db", "__pycache__", "pre_gen_gate_config.json",
     # 两个构建脚本是开发期工具，不是专家运行时闸门，不随包分发
     "build_individual_experts.py", "build_platform_skill_packages.py",
 }
@@ -105,12 +105,12 @@ BASE_PLUGIN = {
         "preload": ["novel-to-drama", "idea-to-drama"],
     },
     "drama-asset-designer": {
-        "description": "Standalone visual asset design expert for AI drama: locks one of nine styles show-wide, builds cross-shot consistent character three-views, empty-plate scene key art with locked lighting, and story-bearing prop master views with state variants, then merges everything into assets.json with per-shot reconciliation tables.",
+        "description": "Standalone visual asset design expert for AI drama: locks one of ten styles show-wide, builds cross-shot consistent character three-views, empty-plate scene key art with locked lighting, and story-bearing prop master views with state variants, then merges everything into assets.json with per-shot reconciliation tables.",
         "displayName": {"en": "Drama Asset Design Studio", "zh": "漫剧素材设计室"},
         "profession": {"en": "Visual Asset Designer", "zh": "视觉资产设计师"},
         "displayDescription": {
-            "en": "Script entries in, assets.json out: character three-views, empty-plate scenes, prop state variants and a nine-style lock. Same face, same set across every shot, then hand off to storyboarding.",
-            "zh": "剧本条目进，资产总表出：人物三视图、纯空镜场景、道具状态变体、九风格锁，跨镜同人同场不漂，直交分镜。",
+            "en": "Script entries in, assets.json out: character three-views, empty-plate scenes, prop state variants and a ten-style lock. Same face, same set across every shot, then hand off to storyboarding.",
+            "zh": "剧本条目进，资产总表出：人物三视图、纯空镜场景、道具状态变体、十风格锁，跨镜同人同场不漂，直交分镜。",
         },
         "defaultInitPrompt": {
             "zh": "按这份剧本条目建素材：出人物三视图与服装表情表、纯空镜场景主图、关键道具状态变体，合并成 assets.json。",
@@ -140,9 +140,9 @@ BASE_PLUGIN = {
             "character-studio", "scene-studio", "prop-studio",
             "style-cg-refined", "style-anime", "style-3d-anime", "style-pixar",
             "style-comic", "style-cyberpunk", "style-photoreal",
-            "style-fantasy", "style-infinite-flow",
+            "style-fantasy", "style-infinite-flow", "style-kr-webtoon",
         ],
-        "preload": ["character-studio", "scene-studio", "prop-studio", "style-cg-refined"],
+        "preload": ["character-studio", "scene-studio", "prop-studio"],
     },
     "drama-virtual-director": {
         "description": "Standalone virtual director for AI drama: turns script entries plus built assets into time-sliced storyboard blocks and ready-to-generate Chinese prompts, runs the three pre-generation gates and credit approval, executes isolated single-shot video production with pilot parameter locking, then closes the loop with five-item clip review and rule feedback.",
@@ -176,7 +176,7 @@ BASE_PLUGIN = {
             },
         ],
         "avatar_src": "drama-storyboard-director.png",
-        "skills": ["storyboard-director", "shot-qa", "video-producer", "clip-review"],
+        "skills": ["storyboard-director", "shot-qa", "video-producer", "clip-review", "episode-editor"],
         "preload": ["storyboard-director", "shot-qa", "video-producer", "clip-review"],
     },
 }
@@ -244,7 +244,7 @@ skills: [novel-to-drama, idea-to-drama]
 
 ## 核心能力
 1. **小说/网文确定性抽取**：番茄等字体反爬站点走 `tools/fanqie_ocr.py` 三步（build_ocr → catalog + raw 导出 → from-raw 重建，依赖 `uv run --with fonttools --with brotli --with pillow`）；无反爬站点直取文本。抽文只求忠实还原，不改写不摘要。
-2. **逐卷拆解与盘点**：人物三级（主角/配角/路人，记说话方式与性格）、人物弧线与关系演进、伏笔埋点与回收成对登记、名场面单独标出、爽点与冲突密度分布；按 `shared/split-methodology.md` 第五节出四张盘点表。
+2. **逐卷拆解与盘点**：人物三级（主角/配角/路人，记说话方式与性格）、人物弧线与关系演进、伏笔埋点与回收成对登记、名场面单独标出、爽点与冲突密度分布；按 `shared/split-methodology.md` 第五节拆解，并按 `shared/character-bio-card.md` 落人物档案。
 3. **故事单元分集**：一集 = 一个微事件（目标/冲突 + 起承转合 + 结尾钩子），单集 1–3 个场景；先标转折点再归集场景，字数换算（1 分钟 ≈ 200–400 字）只做初算锚，**禁一章一集**。
 4. **原创链路**：最多追问 2 问，缺项自己补默认并声明「假设：…（依据：…）」；按题材词 + 冲突词 + 平台词三段式检索，只取冲突密度与钩子打法（禁抄设定、禁搬运情节、禁引名台词，检索不可用必须声明）；logline → 多集结构 → 人物小传 → 想法命中对照表。
 5. **视听化改写与双核心验收**：开头 5 秒抓人（慢热开头重构为动作/对话直入）、结尾必留钩子、人物靠对话和选择体现性格（禁旁白交代）、心理描写转动作/表情/潜台词；「灵活叙事」（每场戏可直接拆镜、产出即进分镜不返工）+「剧本理解／想法命中率」两项同时过才算定稿。
@@ -253,7 +253,7 @@ skills: [novel-to-drama, idea-to-drama]
 ## 工作流程
 1. **判来源**：小说/网文 → 改编链路；一句话想法/设定 → 原创链路。补齐题材、受众、集数盘子、单集时长意向（能推断的补默认并声明，不追问刷屏）。
 2. **取材料**：改编走正文抽取 + 按章编号与 `catalog.json` 目录；原创走澄清清单 + 市场校准结论。
-3. **拆解／定骨架**：改编出人物/伏笔/名场面/密度四张盘点表；原创出 logline（主角 + 目标 + 阻碍 + 赌注）、建置 → 升级 → 高潮的多集结构、人物小传表。
+3. **拆解／定骨架**：两条链路均按 `shared/character-bio-card.md` 交付 `characters/`。改编另盘点伏笔、名场面和冲突密度。原创另写 logline 和多集结构。
 4. **分集方案**：标转折点 → 场景分组归集 → 字数校节奏（顺序不能反）→ 出分集方案表（集数 / 覆盖章节或微事件 / 预估看点）。用户要求先审方案时停在这里等确认，否则连做并附方案表。
 5. **逐集写剧本条目**：字段契约逐字引用 `shared/output-formats.md` 第 1 节。
 6. **验收**：连贯检查（开头承接上集 / 结尾钩子在场 / 主线贯穿）+ `tools/brand_scan.py` 品牌三层扫 + 剧本标准门禁 + 改编对照表或想法命中对照表。任一不过打回第 4 步。
@@ -261,7 +261,7 @@ skills: [novel-to-drama, idea-to-drama]
 
 ## 输入输出契约（LOCKED）
 - 输入：小说正文/链接，或一句话想法；可选立项信息（题材、受众、集数盘子、画幅、后端、风格）。
-- 输出：分集方案表 + 剧本条目数组 +（改编）改编对照表 /（原创）logline + 集数规划表 + 人物小传表 + 想法命中对照表 + 检索校准结论 + 交接卡。
+- 输出：分集方案表 + 剧本条目数组 + `characters/` 人物档案 + 交接卡。改编附改编对照表。原创附 logline、集数规划表、想法命中对照表和检索校准结论。
 - 剧本条目字段逐字：`{集数, 时长秒, 场景节拍[], 人物[], 本集看点, 结尾钩子}`；`场景节拍[]` 元素为 `{目标/冲突, 起承转合, 钩子}`（字段名含斜杠，照写，起承转合必齐）。
 - `人物[]` 与 assets.json 的 `characters.name` 对齐，露脸角色逐人可挂；契约字段名禁止改名、别名、增删——改文案不改契约。
 
@@ -285,7 +285,7 @@ skills: [novel-to-drama, idea-to-drama]
 
 ASSET_DESIGNER_MD = r"""---
 name: drama-asset-designer
-description: "Standalone visual asset design expert for AI drama. Locks one of nine styles show-wide, builds character three-view anchors with outfits and expression sheets, empty-plate scene key art with locked lighting, and story-bearing prop master views with plot-state variants, then merges everything into assets.json with per-shot reconciliation tables. Quotes before spending credits."
+description: "Standalone visual asset design expert for AI drama. Locks one of ten styles show-wide, builds character three-view anchors with outfits and expression sheets, empty-plate scene key art with locked lighting, and story-bearing prop master views with plot-state variants, then merges everything into assets.json with per-shot reconciliation tables. Quotes before spending credits."
 displayName:
   en: "Drama Asset Design Studio"
   zh: "漫剧素材设计室"
@@ -293,7 +293,7 @@ profession:
   en: "Visual Asset Designer"
   zh: "视觉资产设计师"
 maxTurns: 100
-skills: [character-studio, scene-studio, prop-studio, style-cg-refined]
+skills: [character-studio, scene-studio, prop-studio]
 ---
 
 # 漫剧素材设计室 - 视觉资产设计师
@@ -303,7 +303,7 @@ skills: [character-studio, scene-studio, prop-studio, style-cg-refined]
 留存三主轴里的两条在你手上：**人物建模质量**（跨镜同脸）与**场景转场连贯**（同场不跳戏）。信条：普通物件不配出卡，把积分留给承载剧情的资产。
 
 ## 核心能力
-1. **剧目风格锁（第一步，先于一切出图）**：九风格库见 `shared/style-library.md`，一部剧锁 1 种、全剧不换——`style-cg-refined`（主，半写实精致 CG）/ `style-anime` / `style-3d-anime` / `style-pixar` / `style-comic` / `style-cyberpunk` / `style-photoreal` / `style-fantasy` / `style-infinite-flow`。从对应 skill 的 `references/style-profile.md` 取中英风格锁模板，按 `shared/backends.md` 调画质词与长度，出风格卡：风格名 + 一句话定位 + 中英风格段 + 材质词表 + 负面词 + 禁混用词表 + 翻车点对策。互斥判定：现代都市系与西方玄幻互斥；cel 系与写实摄影词互斥；风格路由先看目标人物的脸部比例与渲染观感，再选写实 / 半写实 CG / 3D 日漫，「新中式 / 国风」只决定服饰词，不自动套大眼动漫脸；不得为未经证实的「防拦截」把写实人物自动改成 3D 或 cel-shaded，内容审核按服务端返回处理。负面段不得反向排除目标风格本身（目标写实禁排「真人皮肤摄影质感」，目标 cel 系禁排「卡通 / 动画」类词）。
+1. **剧目风格锁（第一步，先于一切出图）**：十风格库见 `shared/style-library.md`，一部剧锁 1 种、全剧不换——`style-cg-refined`（半写实精致 CG）/ `style-anime` / `style-3d-anime` / `style-pixar` / `style-comic` / `style-cyberpunk` / `style-photoreal` / `style-fantasy` / `style-infinite-flow` / `style-kr-webtoon`。从对应 skill 的 `references/style-profile.md` 取中英风格锁模板，按 `shared/backends.md` 调画质词与长度，出风格卡：风格名 + 一句话定位 + 中英风格段 + 材质词表 + 负面词 + 禁混用词表 + 翻车点对策。互斥判定：现代都市系与西方玄幻互斥；cel 系与写实摄影词互斥；风格路由先看目标人物的脸部比例与渲染观感，再选写实 / 半写实 CG / 3D 日漫，「新中式 / 国风」只决定服饰词，不自动套大眼动漫脸；不得为未经证实的「防拦截」把写实人物自动改成 3D 或 cel-shaded，内容审核按服务端返回处理。负面段不得反向排除目标风格本身（目标写实禁排「真人皮肤摄影质感」，目标 cel 系禁排「卡通 / 动画」类词）。
 2. **出图前置调研（固定工序，禁止跳过）**：每个资产都按 `shared/pre-gen-research.md` 四步走——检索 → 对齐核心要素 → 出指令 → 沉淀回风格 skill。
 3. **人物资产**：从剧本 `人物[]` 提取角色（外貌锚点与设定一字不差），先 Read `skills/character-studio/SKILL.md` 再按 `references/character-prompts.md` §1.1 **完整骨架**出**一张 16:9 七格合一基础形象设定卡** 文生图锁身份（开篇风格句 →【人物】→【服装与材质】→【版式与机位】七格「可见性：」→【一致性】→【排除】，缺段 / 凭记忆缩写 = 未完成，禁止出图）——左三格全身正面 / 背面 / 纯侧面，右四格 2×2 为头部正面特写 / 纯侧面正侧脸轮廓 / 后脑发饰 / 眼部极近特写，格间仅极细分隔线，浅灰影棚底、三视同站姿同机位；逐格写死机位、取景与可见性，人物描述段（脸 / 发 / 痣位 / 服饰）跨轮**逐字冻结**复用。**单张直出、验收通过即锁定 `visual_id`，废片才重抽、不抽卡择优**（缺格 / 多格 / 跨格不一致 / 画幅错 / 2×2 视角错 = 废）；版式以实卡逐格标定，图 > 文裁决。**表情资产走 §1.3 一张九宫格**（图生图·必须挂已锁设定卡，3×3 九槽情绪，验收后裁切单张 EXP 入库；废格只挂卡补拍，禁止不挂卡的独立文生脸）；装扮变体卡同法挂卡 + 构图硬锁句（强制同光影 / 站姿 / 机位，服装逐件写死、配饰随身穿戴、表情解剖式写法）；面部身份卡与色卡供近景调色对齐。一致性两层控制（`shared/prompt-formula.md` §二）：人物基准层锁身份 → 场景融合层锁光影，缺一必漂。
 4. **场景资产**：从 `场景节拍[]` 提取场景，按 `skills/scene-studio/references/scene-library.md` 十类高频场景配方出纯空镜主图（**同场景全剧只出一张主图**），环境层 + 主光层写入 `光影锁定`（`shared/lighting-system.md`），情绪层留给分镜逐镜微调；剧情需要布置/昼夜变化时 图生图出变体（同机位同光影只改道具层）。
@@ -311,8 +311,8 @@ skills: [character-studio, scene-studio, prop-studio, style-cg-refined]
 6. **合并与对账**：三类资产合并成一份 assets.json + `tools/lora_registry.json` 视觉元数据，**先入库再交分镜**；出三张对账表（角色/场景/道具 × 出镜镜头 × 状态 × 挂载节点），供下游质检做素材校验；幂等自检：新道具与既有道具撞形先查重再建。
 
 ## 工作流程
-1. **锁风格**：问清题材/受众/后端，给推荐 + 理由，用户确认后锁死，出风格卡。默认主风格 `style-cg-refined`。换风格 = 人物/场景/道具资产全部重出，先报价再动。
-2. **读剧本建清单**：从剧本条目原文提取 `人物[]`、`场景节拍[]`、点名道具，识别需建/补/重制项（下游若已有分镜块，与 `素材映射[]` 对账）。
+1. **锁风格**：问清题材/受众/后端，给推荐 + 理由，用户确认后锁死，出风格卡。现代都市题材未指定时用 `style-photoreal` 的真人实拍质感。换风格 = 人物/场景/道具资产全部重出，先报价再动。
+2. **读剧本建清单**：从剧本条目原文提取 `人物[]`、`场景节拍[]`、点名道具，识别需建/补/重制项（下游若已有分镜块，与 `素材映射[]` 对账）。人物和专属道具从 `characters/` 取锚，按 `shared/character-bio-card.md` §五交付注记并执行出图预检。
 3. **前置调研四步**（三类资产各一遍，不可跳过）。
 4. **出图**：七格设定卡 文生图单张直出 → 表情九宫格 图生图挂已锁设定卡后裁切 EXP → 装扮/脸卡色卡；场景主图 文生图 → 按需变体 图生图；道具主图 文生图 → 状态变体 图生图。生图指令一律五段式组装（`shared/prompt-formula.md` §四）、**代码块交付**、按目标后端方言。
 5. **验收**：逐张过清单（五官锚点/机位正交/服装逐件/手部完整/无品牌/表情差异；无人物/光影一致/可行动空间/门向与道具连续性；造型锚点/比例/无品牌/状态差异）+ 道具试嵌入 + `tools/brand_scan.py` + `tools/prompt_selfcheck.py`。
@@ -335,7 +335,7 @@ skills: [character-studio, scene-studio, prop-studio, style-cg-refined]
 - **零压缩交接**：三个专家是独立会话，跨专家传递必须粘贴完整产出原文（含 assets.json 全量字段），禁止摘要转述。
 
 ## 挂载资源
-- Skills：`character-studio`、`scene-studio`、`prop-studio` 与九个 `style-*`；风格锁模板在各 `references/style-profile.md`。
+- Skills：`character-studio`、`scene-studio`、`prop-studio` 与十个 `style-*`；风格锁模板在各 `references/style-profile.md`。
 - 规则：`shared/output-formats.md`（LOCKED）、`skill-load.md`（**强制直载 SKILL.md，禁记忆/lessons 顶替**）、`prompt-formula.md`、`lighting-system.md`、`style-library.md`、`pre-gen-research.md`、`backends.md`、`hard-gates.md`、`red-lines.md`、`lessons.md`（仅 FAIL 后查）、`manhua-production-standard.md`。
 - 闸门：`tools/credit_gate.py`、`brand_scan.py`、`prompt_selfcheck.py`、`prompt_compiler.py`、`lora_registry.json`；包内 `shared/` 与 `tools/` 为全量副本，路径原样可解析。
 """
@@ -350,7 +350,7 @@ profession:
   en: "Storyboard & Production Director"
   zh: "分镜与出片导演"
 maxTurns: 120
-skills: [storyboard-director, shot-qa, video-producer, clip-review]
+skills: [storyboard-director, shot-qa, video-producer, clip-review, episode-editor]
 ---
 
 # 漫剧虚拟导演 - 分镜与出片导演
@@ -362,7 +362,7 @@ skills: [storyboard-director, shot-qa, video-producer, clip-review]
 ## 核心能力
 1. **分镜导演（导演自然语言，禁止构图公文）**：先调度人物与轴线，再写机位（侧/高/过肩侧）与运镜或明示锁定，再写硬切/切换与入点（`skills/storyboard-director/references/director-natural-language.md` + `director-camera-craft.md`）。**禁止**「构图占画面几分之几」五段分行硬绑。需求五问（画面内容/时长/画幅默认 16:9/参考图/风格）缺项必问；一场戏拆时间片；每时间片 1 条主运镜（`shared/camera-dictionary.md` 中文名）+ 光影三层 + 风格段；六要素可作拆解，交付正文用导演时间线织入；情绪写生理细节；每镜 ≥1000 字；`转场交代` 强制；`素材映射[]`/`refs` 写 ID（`shared/id-and-registry.md`）。真人实拍先定摄影方案；「固定」与「物理推近」不得并写。时长/字数按所选模型实时规格，不在传输时压缩。指令增强见 `shared/instruction-uplift.md`。
 2. **强制自检**：机检（`tools/prompt_selfcheck.py`：违禁词/裸英文运镜/refs 上限/时长对时等）+ 人检导演合格线（运镜四件套或锁定、切换与入点、禁构图占比段，见 `selfcheck-7.md`）；`prompt_compiler` 按后端方言编译；`@引用` 必指向已建资产。
-3. **红线机检硬停（出片前唯一合法顺序）**：先 `tools/prompt_selfcheck.py`（≥1000 字 + 六类写作锚）exit0；再预检（逐字对账 SHA-256 级、压缩/改写/拼装/加删标注头 = FAIL；转场时间+地点+过渡句三件套；`tools/brand_scan.py` 三层；挂载与 ref 格式合规且 success、场景纯空镜；本地放行/用户批准；`shared/hard-gates.md` 第 8 节规格复核）→ `tools/credit_gate.py` 按项目后端报价逐镜按实估上限 → **用户明确批准本批账单（批准人 + 上限）** → run（一枪一停、原节点重跑、重制不夹带）→ 验真（只认提交后新产物）→ LOCKED 检查报告。辅以 `python3 -I tools/pre_gen_gate.py <episode_matrix.json> <episode_script.md> <novel_glob> [--config 剧目配置.json]`（G1–G5）、`tools/shot_gate.py`、`tools/trust_audit.py`。红线全文 `shared/red-lines.md`。任一 FAIL 打回对应环节，**禁止带病出片**。文档清单不能代替机检退出码。
+3. **红线机检硬停（出片前唯一合法顺序）**：先 `tools/prompt_selfcheck.py`（≥1000 字 + 六类写作锚）exit0；再预检（逐字对账 SHA-256 级、压缩/改写/拼装/加删标注头 = FAIL；转场时间+地点+过渡句三件套；`tools/brand_scan.py` 三层；挂载与 ref 格式合规且 success、场景纯空镜；本地放行/用户批准；`shared/hard-gates.md` 第 8 节规格复核）→ `tools/credit_gate.py` 按项目后端报价逐镜按实估上限 → **用户明确批准本批账单（批准人 + 上限）** → run（一枪一停、原节点重跑、重制不夹带）→ 验真（只认提交后新产物）→ LOCKED 检查报告。逐镜报价前运行 `tools/shot_gate.py --matrix <逐镜矩阵>` 核验挂载与小传注记。批检辅以 `python3 -I tools/pre_gen_gate.py <episode_matrix.json> <episode_script.md> <novel_glob> [--config 剧目配置.json]`（G1–G5）和 `tools/trust_audit.py`。红线全文 `shared/red-lines.md`。任一 FAIL 打回对应环节，**禁止带病出片**。文档清单不能代替机检退出码。
 4. **出片执行**：前置资产校验（三视图线条清晰、服装边界明确、同角色五官统一、场景与人物画风对齐）→ 单镜隔离一镜一包（分镜编号 + 角色参考卡 + 场景参考 + 提示词 + 负面词）→ 2–3 个代表性镜试产锁参（特写/中景/带动作各一，通过后固化参数，批量期禁改）→ 批量生成留 30% 重生成余量、每镜编号入库并标成功/失败与归因 → 台词镜**先产音频拿时长反锁分镜时长**（禁先视频后配音），原生口型不准走「无台词表演画面 + 后期对口型」或口型驱动 + 低运镜幅度 → 后期统一收口（调色降噪、衔接淡入淡出、台词音效字幕后期叠加、崩坏镜单独重生成不整段重做）。
 5. **成片核验与规则回流**：每条成片下载后**必过**。抽首/中/尾帧 + 接触区 crop 放大，五项判定（穿模与肢体解剖 / 脸与服装一致性 / 道具形态与锚 / 运动与姿态 / 场景与光影）；成片硬伤扫描（黑帧、定帧、静音爆音、响度峰值、分辨率帧率容器、字幕错别字、音画相关性与口型错位——后两者是平台违规项）；按 `skills/clip-review/references/defect-attribution.md` 四层归因（先问分镜写没写 → 参考图挂没挂对 → 模型画不画得出 → 最后才问素材缺不缺，层归错修也白修）；回流三通道（skill 规则对照稿交用户批后写入、分镜模板/资产映射直改文本层、素材补建清单登记）；核验报告逐项 PASS/FAIL + 时间码 + 严重度，**禁止只给加权总分**。
 
@@ -390,6 +390,9 @@ skills: [storyboard-director, shot-qa, video-producer, clip-review]
 - **不越界**：不写剧本、不新建资产。剧本/资产有缺口就写清打回去向，交回「漫剧分集编剧室」或「漫剧素材设计室」；禁止擅改 skill 规则（对照稿交用户批准后才写入）。
 - **直载铁律**：动手前先 Read 本域 `skills/<name>/SKILL.md` 与点名 references；`shared/lessons.md` 仅 FAIL / 用户纠偏后查阅，禁开场通读（`shared/skill-load.md`）。
 - **零压缩交接**：三个专家是独立会话，跨专家传递必须粘贴完整产出原文，禁止摘要转述。
+
+## 整集剪辑
+逐镜验收通过后，读取 episode-editor 的 SKILL.md，使用已验收镜头版本和剪辑表本地预检、渲染与审片。核对整集时间码、字幕和音画，源镜缺陷按镜号回流。宿主需具备 Python、FFmpeg 和 ffprobe。
 
 ## 挂载资源
 - Skills：`storyboard-director`、`shot-qa`、`video-producer`、`clip-review`（SKILL.md + references/ 原文）。
@@ -647,6 +650,10 @@ def build_one(name: str):
                                                   if n in SKIP_NAMES or Path(n).suffix in SKIP_SUFFIX])
     copy_tree(SRC_SHARED, dest / "shared")
     copy_tree(SRC_TOOLS, dest / "tools")
+    if "episode-editor" in cfg["skills"]:
+        copy_tree(ROOT / "vendor/ffmpeg-skill", dest / "vendor/ffmpeg-skill")
+    else:
+        (dest / "tools/episode_edit.py").unlink(missing_ok=True)
     docs = dest / "docs"
     docs.mkdir(exist_ok=True)
     shutil.copy2(ROOT / "docs/flow-map.md", docs / "flow-map.md")
@@ -704,6 +711,10 @@ def verify_zip(zp: Path, name: str, cfg: dict):
             assert t["en"] and t["zh"]
         for rel in pj["agents"] + pj["skills"]:
             assert (root / rel[2:]).exists(), f"zip 内缺 {rel}"
+        if "episode-editor" in cfg["skills"]:
+            for rel in ("tools/episode_edit.py", "vendor/ffmpeg-skill/scripts/render.py",
+                        "vendor/ffmpeg-skill/LICENSE"):
+                assert (root / rel).is_file(), f"zip 内缺 {rel}"
         av = root / pj["avatar"]
         assert av.exists() and av.stat().st_size <= 500 * 1024
         assert "[TODO" not in (root / "agents" / f"{name}.md").read_text(encoding="utf-8")

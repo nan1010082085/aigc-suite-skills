@@ -86,6 +86,7 @@ PHRASE_FIXES = {
 
 # 构建脚本不是运行时组件，不随上架包分发（其注释里含占位路径）。
 BUILD_SCRIPT_NAME = "build_platform_skill_packages.py"
+LOCAL_SKILLS = {"episode-editor": "整集剪辑"}  # 运行时依赖完整套件的 vendor 目录。
 
 # (中文展示名, 英文展示名, 中文简介, 英文简介, 中文示例, 英文示例)
 META = {
@@ -334,8 +335,8 @@ def _split_head(text: str) -> tuple[str, str]:
 
 
 def skill_id_re() -> re.Pattern:
-    """匹配 18 个 skill ID（独立词，不误伤带后缀的文件名）。"""
-    ids = sorted(META, key=len, reverse=True)
+    """匹配套件中的 skill ID（独立词，不误伤带后缀的文件名）。"""
+    ids = sorted(META.keys() | LOCAL_SKILLS.keys(), key=len, reverse=True)
     return re.compile(r"(?<![a-z0-9-])(?:" + "|".join(map(re.escape, ids)) + r")(?![a-z0-9-])")
 
 
@@ -348,7 +349,7 @@ def neutralize_skill_refs(dst: Path, own: str) -> None:
     反引号资源标识；含 skill 字样的描述短语改成中文环节描述。
     frontmatter 的 name/description 属平台解析字段，保持原样。
     """
-    zh_all = {k: v[0] for k, v in META.items()}
+    zh_all = {**{k: v[0] for k, v in META.items()}, **LOCAL_SKILLS}
     ids = skill_id_re()
     skills_path_re = re.compile(r"skills/([a-z0-9-]+)")
     skill_word_re = re.compile(r"(?<![A-Za-z0-9_-])skill(?![A-Za-z0-9_-])")
@@ -479,7 +480,7 @@ def build_skill(name: str, workdir: Path) -> Path:
                     ignore=shutil.ignore_patterns(".DS_Store"))
     shutil.copytree(SRC_TOOLS, dst / "tools",
                     ignore=shutil.ignore_patterns(".DS_Store", "__pycache__", "*.pyc",
-                                                  BUILD_SCRIPT_NAME))
+                                                  BUILD_SCRIPT_NAME, "episode_edit.py"))
     bundle_cross_refs(dst)
     neutralize_skill_refs(dst, name)
 
@@ -503,7 +504,7 @@ def main():
         shutil.rmtree(workdir)
     workdir.mkdir(parents=True)
 
-    all_names = sorted(p.name for p in SRC_SKILLS.iterdir() if p.is_dir())
+    all_names = sorted(p.name for p in SRC_SKILLS.iterdir() if p.is_dir() and p.name not in LOCAL_SKILLS)
     missing = [n for n in all_names if n not in META]
     if missing:
         raise SystemExit(f"以下 skill 缺少展示元数据，请先补 META：{missing}")

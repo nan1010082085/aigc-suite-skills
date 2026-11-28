@@ -1,0 +1,8 @@
+---
+description: 文档公开、归档与 Git 忽略规则
+alwaysApply: true
+---
+
+# 文档维护
+
+创建、移动、提交或打包文档时，读取并执行仓库 [AGENTS.md](../../AGENTS.md) 的「文档归档与公开」规则。
