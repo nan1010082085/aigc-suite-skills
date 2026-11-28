@@ -12,7 +12,26 @@
 
 ### 执行图与 UML 时序图
 
-[端到端调用图](docs/flow-map.md#一端到端调用图) · [素材分流与验收](docs/flow-map.md#二素材分流与验收) · [锁版到生成时序](docs/flow-map.md#三锁版至生成时序) · [整集剪辑时序](docs/flow-map.md#五整集剪辑时序) · [调用示例](docs/flow-map.md#四实际调用示例)
+[![端到端调用图，从剧本、素材和分镜到出片、整集剪辑与交付](docs/assets/diagrams/end-to-end.png)](docs/assets/diagrams/end-to-end.png)
+
+<details>
+<summary>展开素材验收图和两张 UML 时序图</summary>
+
+**素材分流与验收**
+
+[![人物、场景和道具的素材分流与验收流程](docs/assets/diagrams/asset-review.png)](docs/assets/diagrams/asset-review.png)
+
+**锁版到生成**
+
+[![从分镜锁版、预检与报价到生成验真的 UML 时序图](docs/assets/diagrams/shot-generation.png)](docs/assets/diagrams/shot-generation.png)
+
+**整集剪辑**
+
+[![从剪辑预检、渲染与字幕导出到整集审片的 UML 时序图](docs/assets/diagrams/episode-editing.png)](docs/assets/diagrams/episode-editing.png)
+
+</details>
+
+[Mermaid 源图与流程说明](docs/flow-map.md) · [调用示例](docs/flow-map.md#四实际调用示例)
 
 ## 人物设定卡实测
 
